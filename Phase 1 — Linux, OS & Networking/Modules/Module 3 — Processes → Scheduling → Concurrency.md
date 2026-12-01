@@ -244,7 +244,7 @@ MODULE 3: PROCESSES → SCHEDULING → CONCURRENCY
 | 20 | CPU affinity and NUMA | Advanced | [OS][PERF] | `taskset, lscpu, numactl --hardware` |
 | 21 | Threads vs processes, kernel threads | Intermediate | [OS] | `ps -eLf, top -H, ls /proc/<pid>/task` |
 | 22 | pthreads basics | Intermediate | [OS] | `gcc -pthread`, man 7 pthreads |
-| 23 | Pipes and FIFOs | Basic/Intermediate | [OS] | `|, mkfifo` |
+| 23 | Pipes and FIFOs | Basic/Intermediate | [OS] | `mkfifo`, shell pipe operator, `ls -l /proc/self/fd` |
 | 24 | Shared memory, message queues, semaphores | Advanced | [OS] | `ipcs, ipcrm, ls /dev/shm` |
 | 25 | Unix domain sockets and network sockets as IPC | Intermediate | [OS][CN] | `ss -x, ss -tulpn` |
 | 26 | Race conditions and critical sections | Intermediate | [OS][DS/ALGO] | thread demo in C/Python |
