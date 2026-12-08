@@ -1,63 +1,20 @@
 {
-  "version": 1,
-  "completed_section_ids": [
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:1-1-linux-landscape",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:2-2-system-architecture-layers",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:3-3-the-boot-process-os-bootstrapping",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:4-4-filesystem-hierarchy-standard-fhs",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:5-5-navigation-file-operations",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:6-6-package-management",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:7-7-systemd-deep-dive",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:8-8-kernel-interfaces-to-userspace",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:9-9-system-call-interface-os-syscall-interface-mod"
+  "version": 2,
+  "completed_phases": [],
+  "completed_modules": [
+    "module-1"
   ],
+  "ongoing_phase": "phase-1-linux-os-networking",
+  "ongoing_module": "module-2",
+  "completed_in_ongoing_module": [],
   "consecutive_skips": 0,
   "streak_alert": false,
-  "active_date_ist": "2026-12-08",
-  "today_plan_ids": [
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:10-10-kernel-modules-os-kernel-extensibility",
-    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:11-11-module-1-capstone-checkpoint",
-    "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:1-1-identity-model-users-groups-os-process-file-ow",
-    "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:2-2-user-group-administration"
-  ],
-  "next_up_ids": [
-    "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:3-3-password-storage-authentication-stack-sec-ds-a",
-    "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:4-4-the-permission-model-dac-basics-os-file-access",
-    "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:5-5-special-permission-bits-os-sec",
-    "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:6-6-process-credentials-os-process-identity",
-    "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:7-7-privilege-escalation-tools-su-sudo"
-  ],
-  "morning_event_id": "s1f8qei5ekb283rp5298o2c1jg",
-  "evening_event_id": "db0ufv4cakafsigej8rse18phk",
-  "last_sync_summary": "Logged 9 completed section(s) on 2026-12-08.",
-  "history": [
-    {
-      "date_ist": "2026-12-08",
-      "outcome": "studied",
-      "newly_completed_count": 9,
-      "newly_completed_ids": [
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:5-5-navigation-file-operations",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:4-4-filesystem-hierarchy-standard-fhs",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:6-6-package-management",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:9-9-system-call-interface-os-syscall-interface-mod",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:8-8-kernel-interfaces-to-userspace",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:7-7-systemd-deep-dive",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:1-1-linux-landscape",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:2-2-system-architecture-layers",
-        "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:3-3-the-boot-process-os-bootstrapping"
-      ],
-      "consecutive_skips": 0
-    }
-  ],
-  "subtask_to_section": {
-    "dDhNZjhoaW1Yek1tZVlsQg": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:10-10-kernel-modules-os-kernel-extensibility",
-    "OFRjSklzWllwMy1hQmtwcg": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:11-11-module-1-capstone-checkpoint",
-    "S1d1TWJlV1F3LWtITF9jeg": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:1-1-identity-model-users-groups-os-process-file-ow",
-    "Qnl4bE9vSjgxRC1NUE1XVg": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:2-2-user-group-administration",
-    "ZWJDODExd0tObF9aSFFFQw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:3-3-password-storage-authentication-stack-sec-ds-a",
-    "bHl5d2NxY2RfMkxrall1Yw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:4-4-the-permission-model-dac-basics-os-file-access",
-    "ejdvTkpJLU91Smdfc2hXMA": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:5-5-special-permission-bits-os-sec",
-    "elljeEswU0syQV94M1RKQw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:6-6-process-credentials-os-process-identity",
-    "ZGpUQ0dYU0JmWV9HMXVnMg": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:7-7-privilege-escalation-tools-su-sudo"
-  }
+  "active_date_ist": null,
+  "today_section_ids": [],
+  "next_section_ids": [],
+  "morning_event_id": null,
+  "evening_event_id": null,
+  "subtask_to_section": {},
+  "last_sync_summary": null,
+  "history": []
 }
