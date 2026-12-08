@@ -3,11 +3,33 @@
   "completed_section_ids": [],
   "consecutive_skips": 0,
   "streak_alert": false,
-  "active_date_ist": null,
-  "today_plan_ids": [],
-  "next_up_ids": [],
-  "morning_event_id": null,
+  "active_date_ist": "2026-12-08",
+  "today_plan_ids": [
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:1-1-linux-landscape",
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:2-2-system-architecture-layers",
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:3-3-the-boot-process-os-bootstrapping",
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:4-4-filesystem-hierarchy-standard-fhs"
+  ],
+  "next_up_ids": [
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:5-5-navigation-file-operations",
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:6-6-package-management",
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:7-7-systemd-deep-dive",
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:8-8-kernel-interfaces-to-userspace",
+    "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:9-9-system-call-interface-os-syscall-interface-mod"
+  ],
+  "morning_event_id": "s1f8qei5ekb283rp5298o2c1jg",
   "evening_event_id": null,
   "last_sync_summary": null,
-  "history": []
+  "history": [],
+  "subtask_to_section": {
+    "clB4Wkt1VUxael9lQVFiMg": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:1-1-linux-landscape",
+    "eUtfU000OXJQa0xoeEFkUg": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:2-2-system-architecture-layers",
+    "eW5kLWhoSjdvVE9WUlNHZQ": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:3-3-the-boot-process-os-bootstrapping",
+    "QXRCTnk0NV9DU1RUc2lwRA": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:4-4-filesystem-hierarchy-standard-fhs",
+    "N1RUZ1NqVGZLcERWREdGUA": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:5-5-navigation-file-operations",
+    "SERxQlBKdDAybVBya1lmbQ": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:6-6-package-management",
+    "YjlNekdZSlBpS2o2ZVRJVQ": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:7-7-systemd-deep-dive",
+    "V2RCeVVNTGtVOVYzNnZpUA": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:8-8-kernel-interfaces-to-userspace",
+    "SVBMZENwd25tN0dWZ3EzSA": "phase-1-linux-os-networking:module-1-linux-foundations-kernel-internals:9-9-system-call-interface-os-syscall-interface-mod"
+  }
 }
