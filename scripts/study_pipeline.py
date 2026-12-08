@@ -127,8 +127,34 @@ def get_google_access_token() -> str:
     raise RuntimeError(f"Google OAuth token refresh failed: {last_err}")
 
 
+def extract_mindmap_branches(lines: list[str]) -> list[tuple[str, int]]:
+    """Extract top-level numbered branches (e.g., '├── 1. Linux Landscape') from the Mindmap tree."""
+    branches: list[tuple[str, int]] = []
+    in_code_block = False
+
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_code_block = not in_code_block
+            continue
+
+        if in_code_block:
+            # Matches top-level tree branches starting right at column 0:
+            # '├── 1. Linux Landscape   [OS]' or '└── 11. Module 1 Capstone Checkpoint'
+            match = re.match(r"^[├└]──\s+(\d+(?:\.\d+)?[A-Za-z]?\.\s+.+)$", line.rstrip())
+            if match:
+                raw_title = match.group(1)
+                # Remove trailing inline tags like '[OS]' or '[OS: bootstrapping]'
+                clean_title = re.sub(r"\s+\[[A-Z0-9: _/-]+\]\s*$", "", raw_title).strip()
+                clean_title = sanitize_text(clean_title, 140)
+                if clean_title:
+                    branches.append((clean_title, idx))
+
+    return branches
+
+
 def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
-    """Dynamically scan Phase* directories and Modules/*.md headings."""
+    """Dynamically scan Phase* directories and Modules/*.md Mindmap branches."""
     phase_dirs = sorted(
         [p for p in repo_root.iterdir() if p.is_dir() and re.match(r"^phase\b", p.name, re.I)],
         key=natural_sort_key,
@@ -151,38 +177,31 @@ def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
         for md_file in md_files:
             rel_path = md_file.relative_to(repo_root).as_posix()
             lines = md_file.read_text(encoding="utf-8", errors="replace").splitlines()
+            module_name = sanitize_text(md_file.stem, 140)
 
-            module_title = md_file.stem
-            headings: list[tuple[int, str, int]] = []
-            in_code_block = False
+            # Primary: extract top-level numbered branches from the ASCII Mindmap tree
+            branches = extract_mindmap_branches(lines)
 
-            for idx, line in enumerate(lines):
-                stripped = line.strip()
-                if stripped.startswith("```"):
-                    in_code_block = not in_code_block
-                    continue
-                if in_code_block:
-                    continue
+            # Fallback if a future module file doesn't use an ASCII Mindmap tree
+            if not branches:
+                in_code = False
+                for idx, line in enumerate(lines):
+                    st = line.strip()
+                    if st.startswith("```"):
+                        in_code = not in_code
+                        continue
+                    if in_code:
+                        continue
+                    if st.startswith("## "):
+                        h = sanitize_text(st[3:], 140)
+                        if h and not re.match(r"^0\.\s*how to use", h, re.I) and "portability note" not in h.lower():
+                            branches.append((h, idx))
 
-                if stripped.startswith("# ") and module_title == md_file.stem:
-                    candidate = sanitize_text(stripped[2:], 140)
-                    if candidate:
-                        module_title = candidate
-                elif stripped.startswith("## ") or stripped.startswith("### "):
-                    level = 2 if stripped.startswith("## ") else 3
-                    heading_text = sanitize_text(re.sub(r"^#{2,3}\s+", "", stripped), 140)
-                    if heading_text:
-                        headings.append((level, heading_text, idx))
-
-            module_name = sanitize_text(f"{md_file.stem}", 140)
-            if not headings:
-                headings.append((2, module_title, 0))
-
-            for h_idx, (level, heading_text, line_no) in enumerate(headings):
-                base_id = f"{slugify(phase_name)}:{slugify(md_file.stem)}:{h_idx + 1}-{slugify(heading_text)}"
+            for b_idx, (branch_title, line_no) in enumerate(branches):
+                base_id = f"{slugify(phase_name)}:{slugify(md_file.stem)}:{b_idx + 1}-{slugify(branch_title)}"
                 sec_id = base_id
                 if sec_id in seen_ids:
-                    digest = hashlib.sha1(f"{rel_path}:{line_no}:{heading_text}".encode()).hexdigest()[:6]
+                    digest = hashlib.sha1(f"{rel_path}:{line_no}:{branch_title}".encode()).hexdigest()[:6]
                     sec_id = f"{base_id}-{digest}"
                 seen_ids.add(sec_id)
 
@@ -191,8 +210,7 @@ def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
                         "id": sec_id,
                         "phase": phase_name,
                         "module": module_name,
-                        "heading": heading_text,
-                        "level": level,
+                        "heading": branch_title,
                         "file": rel_path,
                         "line": line_no,
                     }
@@ -212,6 +230,7 @@ def load_state() -> dict[str, Any]:
         "next_up_ids": [],
         "morning_event_id": None,
         "evening_event_id": None,
+        "subtask_to_section": {},
         "last_sync_summary": None,
         "history": [],
     }
@@ -232,8 +251,9 @@ def deterministic_selection(
     sections: list[dict[str, Any]], completed_ids: set[str]
 ) -> tuple[list[str], list[str]]:
     remaining = [s["id"] for s in sections if s["id"] not in completed_ids]
-    today_ids = remaining[:5]
-    next_ids = remaining
+    today_ids = remaining[:4]
+    used = set(today_ids)
+    next_ids = [sid for sid in remaining if sid not in used][:5]
     return today_ids, next_ids
 
 
@@ -269,7 +289,7 @@ def call_gemini_plan(
     fallback_result = {
         "today_section_ids": today_fallback,
         "next_section_ids": next_fallback,
-        "morning_focus": "Work through today's selected sections and verify key concepts hands-on.",
+        "morning_focus": "Work through today's selected mindmap branches and verify key commands hands-on.",
         "evening_prompt": "Check off completed section subtasks in Google Tasks and note one takeaway.",
     }
 
@@ -302,10 +322,10 @@ def call_gemini_plan(
 
     prompt = {
         "instruction": (
-            "You are planning a daily DevOps study session. "
-            "Select up to 4 or 5 sections (max 5) from remaining_sections for today_section_ids, "
-            "and up to 5 subsequent uncompleted sections for next_section_ids (crossing into another module/phase if needed). "
-            "Never include IDs already completed or outside remaining_sections."
+            "You are planning a daily DevOps study session in strict curriculum order. "
+            "Select up to 4 or 5 contiguous sections (max 5) from the start of remaining_sections for today_section_ids, "
+            "and up to 5 immediately following uncompleted sections for next_section_ids (crossing into the next module/phase if needed). "
+            "today_section_ids and next_section_ids MUST NOT overlap."
         ),
         "consecutive_skips": consecutive_skips,
         "open_study_tasks": open_tasks[:10],
@@ -313,7 +333,7 @@ def call_gemini_plan(
         "focused_file_excerpts": excerpts,
     }
 
-    url = f"[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/){GEMINI_MODEL}:generateContent?key={urllib.parse.quote(api_key)}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={urllib.parse.quote(api_key)}"
     payload = {
         "contents": [{"parts": [{"text": json.dumps(prompt)}]}],
         "generationConfig": {
@@ -353,15 +373,18 @@ def call_gemini_plan(
             if sid in valid_ids and sid not in clean_today and len(clean_today) < 5:
                 clean_today.append(sid)
 
-        clean_next: list[str] = []
+        if not clean_today and remaining_sections:
+            clean_today = [s["id"] for s in remaining_sections[:4]]
+
         used = set(clean_today)
+        clean_next: list[str] = []
         for sid in parsed.get("next_section_ids", []):
             if sid in valid_ids and sid not in used and len(clean_next) < 5:
                 clean_next.append(sid)
                 used.add(sid)
 
-        if not clean_today and remaining_sections:
-            clean_today = [remaining_sections[0]["id"]]
+        if not clean_next:
+            clean_next = [s["id"] for s in remaining_sections if s["id"] not in used][:5]
 
         return {
             "today_section_ids": clean_today,
@@ -423,17 +446,21 @@ def populate_google_tasks_checklist(
     today_ids: list[str],
     next_ids: list[str],
 ) -> dict[str, str]:
-    """Create Module main tasks + section subtasks (<=10 total) + 'Didn't study today' main task.
-    Returns mapping of google_task_id -> repo_section_id for subtasks.
-    """
+    """Create Module main tasks + section subtasks (<=10 total, deduplicated) + 'Didn't study today' main task."""
     clear_all_tasks_in_list(token, list_id)
     headers = {"Authorization": f"Bearer {token}"}
     encoded_list = urllib.parse.quote(list_id)
 
-    combined: list[tuple[str, str]] = [("Today", sid) for sid in today_ids[:5]] + [
-        ("Next", sid) for sid in next_ids[:5]
-    ]
-    combined = combined[:10]
+    seen_sids: set[str] = set()
+    combined: list[tuple[str, str]] = []
+    for sid in today_ids[:5]:
+        if sid not in seen_sids:
+            combined.append(("Today", sid))
+            seen_sids.add(sid)
+    for sid in next_ids[:5]:
+        if sid not in seen_sids and len(combined) < 10:
+            combined.append(("Next", sid))
+            seen_sids.add(sid)
 
     module_task_ids: dict[str, str] = {}
     last_top_task_id: str | None = None
@@ -548,7 +575,7 @@ def run_morning(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
     )
 
     today_ids = plan["today_section_ids"][:5]
-    next_ids = plan["next_section_ids"][:5]
+    next_ids = [sid for sid in plan["next_section_ids"] if sid not in set(today_ids)][:5]
 
     subtask_map = populate_google_tasks_checklist(
         token=token,
@@ -558,17 +585,16 @@ def run_morning(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
         next_ids=next_ids,
     )
 
-    today_bullets = []
-    for sid in today_ids:
-        sec = sections_by_id.get(sid)
-        if sec:
-            today_bullets.append(f"- [{sec['module']}] {sec['heading']}")
-
-    next_bullets = []
-    for sid in next_ids:
-        sec = sections_by_id.get(sid)
-        if sec:
-            next_bullets.append(f"- [{sec['module']}] {sec['heading']}")
+    today_bullets = [
+        f"- [{sections_by_id[sid]['module']}] {sections_by_id[sid]['heading']}"
+        for sid in today_ids
+        if sid in sections_by_id
+    ]
+    next_bullets = [
+        f"- [{sections_by_id[sid]['module']}] {sections_by_id[sid]['heading']}"
+        for sid in next_ids
+        if sid in sections_by_id
+    ]
 
     streak_banner = ""
     if int(state.get("consecutive_skips", 0)) >= 3:
@@ -625,7 +651,7 @@ def run_evening_reminder(state: dict[str, Any], sections: list[dict[str, Any]]) 
         lines.append("You are growing dumb..! (3+ consecutive days skipped — log at least one section today!)")
         lines.append("")
     lines.append(f"Open Google Tasks -> '{task_list_name}' and check off what you finished today (or mark 'Didn't study today').")
-    lines.append(f"Final automated sync runs at 11:50 PM IST today.")
+    lines.append("Final automated sync runs at 11:50 PM IST today.")
     lines.append("")
 
     if today_ids:
@@ -728,7 +754,6 @@ def run_evening_sync(state: dict[str, Any], sections: list[dict[str, Any]]) -> N
     state["history"] = history[-90:]
     state["last_sync_summary"] = summary_msg
 
-    # Refresh Google Tasks checklist for the upcoming day
     plan = call_gemini_plan(
         sections=sections,
         completed_ids=set(state["completed_section_ids"]),
@@ -736,7 +761,7 @@ def run_evening_sync(state: dict[str, Any], sections: list[dict[str, Any]]) -> N
         open_tasks=[],
     )
     next_day_today = plan["today_section_ids"][:5]
-    next_day_upcoming = plan["next_section_ids"][:5]
+    next_day_upcoming = [sid for sid in plan["next_section_ids"] if sid not in set(next_day_today)][:5]
     new_subtask_map = populate_google_tasks_checklist(
         token=token,
         list_id=list_id,
