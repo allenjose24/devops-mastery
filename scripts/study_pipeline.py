@@ -38,6 +38,14 @@ def slugify(text: str) -> str:
     return s[:48] or "section"
 
 
+def module_prefix_key(module_stem: str) -> str:
+    """Return a normalized prefix like 'module-1' or 'module-2'."""
+    m = re.match(r"^module[\s_-]*(\d+[a-z]?)", module_stem.strip(), re.I)
+    if m:
+        return f"module-{m.group(1).lower()}"
+    return slugify(module_stem)
+
+
 def natural_sort_key(path: Path) -> list[Any]:
     parts = re.split(r"(\d+)", str(path).lower())
     return [int(p) if p.isdigit() else p for p in parts]
@@ -139,12 +147,9 @@ def extract_mindmap_branches(lines: list[str]) -> list[tuple[str, int]]:
             continue
 
         if in_code_block:
-            # Matches top-level tree branches starting right at column 0:
-            # '├── 1. Linux Landscape   [OS]' or '└── 11. Module 1 Capstone Checkpoint'
             match = re.match(r"^[├└]──\s+(\d+(?:\.\d+)?[A-Za-z]?\.\s+.+)$", line.rstrip())
             if match:
                 raw_title = match.group(1)
-                # Remove trailing inline tags like '[OS]' or '[OS: bootstrapping]'
                 clean_title = re.sub(r"\s+\[[A-Z0-9: _/-]+\]\s*$", "", raw_title).strip()
                 clean_title = sanitize_text(clean_title, 140)
                 if clean_title:
@@ -165,6 +170,7 @@ def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
 
     for phase_dir in phase_dirs:
         phase_name = sanitize_text(phase_dir.name, 120)
+        phase_slug = slugify(phase_name)
         modules_dir = phase_dir / "Modules"
         if not modules_dir.is_dir():
             continue
@@ -178,11 +184,10 @@ def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
             rel_path = md_file.relative_to(repo_root).as_posix()
             lines = md_file.read_text(encoding="utf-8", errors="replace").splitlines()
             module_name = sanitize_text(md_file.stem, 140)
+            mod_slug = slugify(md_file.stem)
+            mod_key = module_prefix_key(md_file.stem)
 
-            # Primary: extract top-level numbered branches from the ASCII Mindmap tree
             branches = extract_mindmap_branches(lines)
-
-            # Fallback if a future module file doesn't use an ASCII Mindmap tree
             if not branches:
                 in_code = False
                 for idx, line in enumerate(lines):
@@ -198,7 +203,7 @@ def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
                             branches.append((h, idx))
 
             for b_idx, (branch_title, line_no) in enumerate(branches):
-                base_id = f"{slugify(phase_name)}:{slugify(md_file.stem)}:{b_idx + 1}-{slugify(branch_title)}"
+                base_id = f"{phase_slug}:{mod_slug}:{b_idx + 1}-{slugify(branch_title)}"
                 sec_id = base_id
                 if sec_id in seen_ids:
                     digest = hashlib.sha1(f"{rel_path}:{line_no}:{branch_title}".encode()).hexdigest()[:6]
@@ -209,7 +214,10 @@ def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
                     {
                         "id": sec_id,
                         "phase": phase_name,
+                        "phase_slug": phase_slug,
                         "module": module_name,
+                        "module_slug": mod_slug,
+                        "module_key": mod_key,
                         "heading": branch_title,
                         "file": rel_path,
                         "line": line_no,
@@ -221,13 +229,17 @@ def parse_syllabus(repo_root: Path) -> list[dict[str, Any]]:
 
 def load_state() -> dict[str, Any]:
     default_state: dict[str, Any] = {
-        "version": 1,
-        "completed_section_ids": [],
+        "version": 2,
+        "completed_phases": [],
+        "completed_modules": [],
+        "ongoing_phase": None,
+        "ongoing_module": None,
+        "completed_in_ongoing_module": [],
         "consecutive_skips": 0,
         "streak_alert": False,
         "active_date_ist": None,
-        "today_plan_ids": [],
-        "next_up_ids": [],
+        "today_section_ids": [],
+        "next_section_ids": [],
         "morning_event_id": None,
         "evening_event_id": None,
         "subtask_to_section": {},
@@ -247,13 +259,54 @@ def save_state(state: dict[str, Any]) -> None:
     STATE_PATH.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
 
 
+def is_module_completed(sec: dict[str, Any], completed_modules: set[str]) -> bool:
+    candidates = {
+        sec["module_key"].lower(),
+        sec["module_slug"].lower(),
+        sec["module_key"].replace("module-", "").lower(),
+    }
+    return any(m.strip().lower() in candidates for m in completed_modules)
+
+
+def is_phase_completed(sec: dict[str, Any], completed_phases: set[str]) -> bool:
+    candidates = {
+        sec["phase_slug"].lower(),
+        sec["phase"].strip().lower(),
+    }
+    return bool(candidates & {p.strip().lower() for p in completed_phases})
+
+
+def get_remaining_sections(state: dict[str, Any], sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    completed_phases = set(state.get("completed_phases", []))
+    completed_modules = set(state.get("completed_modules", []))
+    completed_in_ongoing = set(state.get("completed_in_ongoing_module", []))
+
+    remaining: list[dict[str, Any]] = []
+    for sec in sections:
+        if is_phase_completed(sec, completed_phases):
+            continue
+        if is_module_completed(sec, completed_modules):
+            continue
+        if sec["id"] in completed_in_ongoing:
+            continue
+        remaining.append(sec)
+    return remaining
+
+
+def sync_ongoing_pointers(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
+    """Keep ongoing_phase and ongoing_module aligned with the first uncompleted section."""
+    remaining = get_remaining_sections(state, sections)
+    if remaining:
+        state["ongoing_phase"] = remaining[0]["phase_slug"]
+        state["ongoing_module"] = remaining[0]["module_key"]
+
+
 def deterministic_selection(
-    sections: list[dict[str, Any]], completed_ids: set[str]
+    remaining_sections: list[dict[str, Any]],
 ) -> tuple[list[str], list[str]]:
-    remaining = [s["id"] for s in sections if s["id"] not in completed_ids]
-    today_ids = remaining[:4]
+    today_ids = [s["id"] for s in remaining_sections[:4]]
     used = set(today_ids)
-    next_ids = [sid for sid in remaining if sid not in used][:5]
+    next_ids = [s["id"] for s in remaining_sections if s["id"] not in used][:5]
     return today_ids, next_ids
 
 
@@ -280,12 +333,12 @@ def get_focused_file_excerpts(
 
 
 def call_gemini_plan(
-    sections: list[dict[str, Any]],
-    completed_ids: set[str],
+    all_sections: list[dict[str, Any]],
+    remaining_sections: list[dict[str, Any]],
     consecutive_skips: int,
     open_tasks: list[str],
 ) -> dict[str, Any]:
-    today_fallback, next_fallback = deterministic_selection(sections, completed_ids)
+    today_fallback, next_fallback = deterministic_selection(remaining_sections)
     fallback_result = {
         "today_section_ids": today_fallback,
         "next_section_ids": next_fallback,
@@ -294,20 +347,12 @@ def call_gemini_plan(
     }
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key or not sections:
+    if not api_key or not remaining_sections:
         return fallback_result
 
-    remaining_sections = [s for s in sections if s["id"] not in completed_ids][:16]
-    if not remaining_sections:
-        return {
-            "today_section_ids": [],
-            "next_section_ids": [],
-            "morning_focus": "All indexed sections in the syllabus are marked complete! Review or add new modules.",
-            "evening_prompt": "Mark today's progress in Google Tasks.",
-        }
-
+    candidate_pool = remaining_sections[:16]
     excerpts = get_focused_file_excerpts(
-        sections, [s["id"] for s in remaining_sections[:8]], max_files=2
+        all_sections, [s["id"] for s in candidate_pool[:8]], max_files=2
     )
 
     outline_compact = [
@@ -317,7 +362,7 @@ def call_gemini_plan(
             "module": s["module"],
             "heading": s["heading"],
         }
-        for s in remaining_sections
+        for s in candidate_pool
     ]
 
     prompt = {
@@ -366,15 +411,15 @@ def call_gemini_plan(
             .get("text", "")
         )
         parsed = json.loads(raw_text)
-        valid_ids = {s["id"] for s in remaining_sections}
+        valid_ids = {s["id"] for s in candidate_pool}
 
         clean_today: list[str] = []
         for sid in parsed.get("today_section_ids", []):
             if sid in valid_ids and sid not in clean_today and len(clean_today) < 5:
                 clean_today.append(sid)
 
-        if not clean_today and remaining_sections:
-            clean_today = [s["id"] for s in remaining_sections[:4]]
+        if not clean_today and candidate_pool:
+            clean_today = [s["id"] for s in candidate_pool[:4]]
 
         used = set(clean_today)
         clean_next: list[str] = []
@@ -384,7 +429,7 @@ def call_gemini_plan(
                 used.add(sid)
 
         if not clean_next:
-            clean_next = [s["id"] for s in remaining_sections if s["id"] not in used][:5]
+            clean_next = [s["id"] for s in candidate_pool if s["id"] not in used][:5]
 
         return {
             "today_section_ids": clean_today,
@@ -559,7 +604,8 @@ def upsert_calendar_event(
 def run_morning(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
     now_ist = dt.datetime.now(IST)
     today_str = now_ist.date().isoformat()
-    completed_set = set(state.get("completed_section_ids", []))
+    sync_ongoing_pointers(state, sections)
+    remaining_sections = get_remaining_sections(state, sections)
     sections_by_id = {s["id"]: s for s in sections}
 
     token = get_google_access_token()
@@ -568,8 +614,8 @@ def run_morning(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
     list_id = resolve_task_list_id(token, task_list_name)
 
     plan = call_gemini_plan(
-        sections=sections,
-        completed_ids=completed_set,
+        all_sections=sections,
+        remaining_sections=remaining_sections,
         consecutive_skips=int(state.get("consecutive_skips", 0)),
         open_tasks=[],
     )
@@ -623,8 +669,8 @@ def run_morning(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
     event_id = upsert_calendar_event(token, calendar_id, prev_morning_id, summary, description, start_11am, 30)
 
     state["active_date_ist"] = today_str
-    state["today_plan_ids"] = today_ids
-    state["next_up_ids"] = next_ids
+    state["today_section_ids"] = today_ids
+    state["next_section_ids"] = next_ids
     state["morning_event_id"] = event_id
     state["subtask_to_section"] = subtask_map
     save_state(state)
@@ -643,8 +689,8 @@ def run_evening_reminder(state: dict[str, Any], sections: list[dict[str, Any]]) 
     skips = int(state.get("consecutive_skips", 0))
     alert_active = skips >= 3 or bool(state.get("streak_alert", False))
 
-    today_ids = state.get("today_plan_ids", [])[:5]
-    next_ids = state.get("next_up_ids", [])[:5]
+    today_ids = state.get("today_section_ids", [])[:5]
+    next_ids = state.get("next_section_ids", [])[:5]
 
     lines = []
     if alert_active:
@@ -686,6 +732,45 @@ def run_evening_reminder(state: dict[str, Any], sections: list[dict[str, Any]]) 
     print(f"Evening 9 PM reminder updated for {today_str} (alert_active={alert_active}).")
 
 
+def rollover_completed_modules_and_phases(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
+    completed_phases = set(state.get("completed_phases", []))
+    completed_modules = set(state.get("completed_modules", []))
+    completed_in_ongoing = set(state.get("completed_in_ongoing_module", []))
+
+    # Group non-completed phases/modules to see if any module is now 100% done
+    by_module: dict[tuple[str, str], list[str]] = {}
+    for sec in sections:
+        if is_phase_completed(sec, completed_phases) or is_module_completed(sec, completed_modules):
+            continue
+        by_module.setdefault((sec["phase_slug"], sec["module_key"]), []).append(sec["id"])
+
+    for (p_slug, m_key), mod_sec_ids in by_module.items():
+        if mod_sec_ids and all(sid in completed_in_ongoing for sid in mod_sec_ids):
+            if m_key not in completed_modules:
+                completed_modules.add(m_key)
+            for sid in mod_sec_ids:
+                completed_in_ongoing.discard(sid)
+
+    # Check if all modules in any active phase are now completed
+    by_phase: dict[str, set[str]] = {}
+    for sec in sections:
+        if is_phase_completed(sec, completed_phases):
+            continue
+        by_phase.setdefault(sec["phase_slug"], set()).add(sec["module_key"])
+
+    for p_slug, mod_keys in by_phase.items():
+        if mod_keys and all(
+            any(mk.lower() in {m.lower(), m.lower().replace("module-", "")} for m in completed_modules)
+            for mk in mod_keys
+        ):
+            completed_phases.add(p_slug)
+
+    state["completed_phases"] = sorted(completed_phases)
+    state["completed_modules"] = sorted(completed_modules)
+    state["completed_in_ongoing_module"] = sorted(completed_in_ongoing)
+    sync_ongoing_pointers(state, sections)
+
+
 def run_evening_sync(state: dict[str, Any], sections: list[dict[str, Any]]) -> None:
     now_ist = dt.datetime.now(IST)
     today_str = now_ist.date().isoformat()
@@ -709,7 +794,9 @@ def run_evening_sync(state: dict[str, Any], sections: list[dict[str, Any]]) -> N
             break
 
     subtask_map: dict[str, str] = state.get("subtask_to_section", {})
-    completed_section_ids = set(state.get("completed_section_ids", []))
+    completed_modules = set(state.get("completed_modules", []))
+    completed_phases = set(state.get("completed_phases", []))
+    completed_in_ongoing = set(state.get("completed_in_ongoing_module", []))
     newly_completed: list[str] = []
     did_not_study_checked = False
 
@@ -721,12 +808,15 @@ def run_evening_sync(state: dict[str, Any], sections: list[dict[str, Any]]) -> N
             did_not_study_checked = True
         if status == "completed" and tid in subtask_map:
             sid = subtask_map[tid]
-            if sid in sections_by_id and sid not in completed_section_ids:
-                completed_section_ids.add(sid)
-                newly_completed.append(sid)
+            sec = sections_by_id.get(sid)
+            if sec and not is_phase_completed(sec, completed_phases) and not is_module_completed(sec, completed_modules):
+                if sid not in completed_in_ongoing:
+                    completed_in_ongoing.add(sid)
+                    newly_completed.append(sid)
 
     if newly_completed and not did_not_study_checked:
-        state["completed_section_ids"] = sorted(completed_section_ids)
+        state["completed_in_ongoing_module"] = sorted(completed_in_ongoing)
+        rollover_completed_modules_and_phases(state, sections)
         state["consecutive_skips"] = 0
         state["streak_alert"] = False
         outcome = "studied"
@@ -754,9 +844,10 @@ def run_evening_sync(state: dict[str, Any], sections: list[dict[str, Any]]) -> N
     state["history"] = history[-90:]
     state["last_sync_summary"] = summary_msg
 
+    remaining_sections = get_remaining_sections(state, sections)
     plan = call_gemini_plan(
-        sections=sections,
-        completed_ids=set(state["completed_section_ids"]),
+        all_sections=sections,
+        remaining_sections=remaining_sections,
         consecutive_skips=int(state["consecutive_skips"]),
         open_tasks=[],
     )
@@ -769,8 +860,8 @@ def run_evening_sync(state: dict[str, Any], sections: list[dict[str, Any]]) -> N
         today_ids=next_day_today,
         next_ids=next_day_upcoming,
     )
-    state["today_plan_ids"] = next_day_today
-    state["next_up_ids"] = next_day_upcoming
+    state["today_section_ids"] = next_day_today
+    state["next_section_ids"] = next_day_upcoming
     state["subtask_to_section"] = new_subtask_map
 
     save_state(state)
@@ -785,6 +876,7 @@ def main() -> int:
 
     sections = parse_syllabus(REPO_ROOT)
     state = load_state()
+    sync_ongoing_pointers(state, sections)
 
     if mode == "morning":
         run_morning(state, sections)
