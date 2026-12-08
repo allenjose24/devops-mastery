@@ -1,0 +1,46 @@
+name: Evening Progress Sync (11:50 PM IST)
+
+on:
+  schedule:
+    - cron: "20 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: devops-study-pipeline
+  cancel-in-progress: false
+
+jobs:
+  evening-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Sync Google Tasks progress and update streak
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+          GOOGLE_TASK_LIST_NAME: ${{ secrets.GOOGLE_TASK_LIST_NAME }}
+        run: python3 scripts/study_pipeline.py evening_sync
+
+      - name: Commit synced study state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin HEAD
+          if [ -n "$(git status --porcelain)" ]; then
+            git add .github/study-state.json
+            git commit -m "chore(study): evening sync for $(TZ=Asia/Kolkata date +%F)"
+            git push
+          fi
