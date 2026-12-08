@@ -92,6 +92,40 @@ _No synced days recorded yet._
 
 <!-- STATUS:END -->
 
+## How the tracking pipeline works
+
+Three GitHub Actions workflows run `scripts/study_pipeline.py` every day (all times IST):
+
+| Time | Workflow | What it does |
+|---|---|---|
+| 11:00 AM | `morning-study` | Plans today's sections, builds the Google Tasks checklist, creates the calendar event |
+| 9:00 PM | `evening-reminder` | Calendar reminder to tick off what you finished |
+| 11:50 PM | `evening-sync` | Reads ticked tasks, updates progress and streak, plans tomorrow |
+
+After each run, `scripts/render_status.py` rewrites the live progress block above and the workflow commits it together with `study-state.json`.
+
+```mermaid
+flowchart TD
+    A["Topic maps<br/>Modules/*.md"] -->|parse_syllabus| B["All sections"]
+    S[("study-state.json")] --> C["Remaining sections<br/>all minus completed"]
+    B --> C
+    C -->|"Gemini 2.5 Flash picks<br/>or deterministic fallback"| D["Today: up to 5 sections<br/>Next: up to 5 sections"]
+    D --> E["Google Tasks checklist<br/>module = parent, section = subtask"]
+    D --> F["Google Calendar event<br/>11:00 AM"]
+    E --> G["You tick sections off<br/>during the day"]
+    G --> H["11:50 PM sync reads ticked tasks"]
+    H --> I{"New section ticked and<br/>Didn't study today NOT ticked?"}
+    I -->|yes| J["Mark sections done<br/>reset skip counter"]
+    I -->|no| K["Skip counter +1<br/>alert at 3 or more"]
+    J --> L["Roll up finished<br/>modules and phases"]
+    K --> L
+    L --> S
+    L -->|plan tomorrow| D
+    S --> R["render_status.py<br/>rewrites live block in README.md"]
+    R --> M["Commit study-state.json<br/>and README.md to main"]
+```
+
+
 ## Tags used throughout
 `[OS]` Operating Systems · `[CN]` Networking · `[DBMS]` Databases ·
 `[DS/ALGO]` Data Structures & Algorithms · `[SE]` Software Engineering ·
