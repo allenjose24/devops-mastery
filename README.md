@@ -48,7 +48,7 @@ _Auto-generated from `.github/study-state.json` by `scripts/render_status.py`. D
 | Ongoing module | `module-2` |
 | Consecutive skips | 0 |
 | Streak alert | off |
-| Last planned day (IST) | none yet |
+| Last planned day (IST) | 2026-12-09 |
 | Last sync | none yet |
 
 ### Progress
