@@ -46,10 +46,10 @@ _Auto-generated from `.github/study-state.json` by `scripts/render_status.py`. D
 | Completed modules | `module-1` |
 | Ongoing phase | `phase-1-linux-os-networking` |
 | Ongoing module | `module-2` |
-| Consecutive skips | 0 |
+| Consecutive skips | 1 |
 | Streak alert | off |
 | Last planned day (IST) | 2026-12-09 |
-| Last sync | none yet |
+| Last sync | Did not study on 2026-12-09 (1 consecutive skip(s)). |
 
 ### Progress
 
@@ -78,17 +78,24 @@ Remaining sections: 108
 
 **Today**
 
-- _nothing planned yet (next morning run will fill this)_
+- [ ] Module 2 — Users & Permissions → Access Control Models → 1. Identity Model: Users & Groups [OS: process/file ownership]
+- [ ] Module 2 — Users & Permissions → Access Control Models → 2. User & Group Administration
+- [ ] Module 2 — Users & Permissions → Access Control Models → 3. Password Storage & Authentication Stack [SEC][DS/ALGO]
+- [ ] Module 2 — Users & Permissions → Access Control Models → 4. The Permission Model (DAC basics) [OS: file access control]
 
 **Next up**
 
-- _nothing planned yet (next morning run will fill this)_
-
-**Next section in curriculum order:** Module 2 — Users & Permissions → Access Control Models → 1. Identity Model: Users & Groups [OS: process/file ownership]
+- [ ] Module 2 — Users & Permissions → Access Control Models → 5. Special Permission Bits [OS][SEC]
+- [ ] Module 2 — Users & Permissions → Access Control Models → 6. Process Credentials [OS: process identity]
+- [ ] Module 2 — Users & Permissions → Access Control Models → 7. Privilege Escalation Tools: su & sudo
+- [ ] Module 2 — Users & Permissions → Access Control Models → 8. Beyond rwx: ACLs & Extended Attributes [OS][SEC]
+- [ ] Module 2 — Users & Permissions → Access Control Models → 9. Access Control Models (Theory) [SEC][DM]
 
 ### Recent history (last 7 synced days)
 
-_No synced days recorded yet._
+| Date (IST) | Outcome | Sections logged | Skip streak |
+|---|---|---|---|
+| 2026-12-09 | ❌ did not study | 0 | 1 |
 
 <!-- STATUS:END -->
 
