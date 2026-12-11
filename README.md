@@ -46,10 +46,10 @@ _Auto-generated from `.github/study-state.json` by `scripts/render_status.py`. D
 | Completed modules | `module-1` |
 | Ongoing phase | `phase-1-linux-os-networking` |
 | Ongoing module | `module-2` |
-| Consecutive skips | 2 |
-| Streak alert | off |
+| Consecutive skips | 3 |
+| Streak alert | 🚨 ON |
 | Last planned day (IST) | 2026-12-11 |
-| Last sync | Did not study on 2026-12-10 (2 consecutive skip(s)). |
+| Last sync | Did not study on 2026-12-11 (3 straight days). You are growing dumb..! |
 
 ### Progress
 
@@ -95,6 +95,7 @@ Remaining sections: 108
 
 | Date (IST) | Outcome | Sections logged | Skip streak |
 |---|---|---|---|
+| 2026-12-11 | ❌ did not study | 0 | 3 |
 | 2026-12-10 | ❌ did not study | 0 | 2 |
 | 2026-12-09 | ❌ did not study | 0 | 1 |
 
