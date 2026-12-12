@@ -7,7 +7,7 @@
   "ongoing_phase": "phase-1-linux-os-networking",
   "ongoing_module": "module-2",
   "completed_in_ongoing_module": [],
-  "consecutive_skips": 3,
+  "consecutive_skips": 4,
   "streak_alert": true,
   "active_date_ist": "2026-12-12",
   "today_section_ids": [
@@ -26,17 +26,17 @@
   "morning_event_id": "nj9loo7drqlhorcsrhqqe9oiak",
   "evening_event_id": "7qt2nmtigbggdek829hirdad80",
   "subtask_to_section": {
-    "cktRb0FaV0hDNFc5VVBkeg": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:1-1-identity-model-users-groups-os-process-file-ow",
-    "RjFVc19zWkdNUDl4cnhqNQ": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:2-2-user-group-administration",
-    "bDJtNFVGS1dFd0pXOFZGaA": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:3-3-password-storage-authentication-stack-sec-ds-a",
-    "YkI0MmVGTHdUSVk1ODUyWA": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:4-4-the-permission-model-dac-basics-os-file-access",
-    "ckZYbVpqSUtac2JNcnlnZA": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:5-5-special-permission-bits-os-sec",
-    "X29KOVZJQWhzZW5heEdNNw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:6-6-process-credentials-os-process-identity",
-    "NVBhbzdxNGU0cWpQT1o3aA": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:7-7-privilege-escalation-tools-su-sudo",
-    "ck5tV1BKNndCS3hRRlRWTw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:8-8-beyond-rwx-acls-extended-attributes-os-sec",
-    "Skk5eDZPdWZIRmFFczhubw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:9-9-access-control-models-theory-sec-dm"
+    "VUpqbzRzU2RMM0FfSjRjaQ": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:1-1-identity-model-users-groups-os-process-file-ow",
+    "VTZ6ejV1MXZyaTZQZXp1Qw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:2-2-user-group-administration",
+    "R3A0OHJSWExWYlJSSnhLLQ": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:3-3-password-storage-authentication-stack-sec-ds-a",
+    "WUhteThoQkVXcTRnXzhWLQ": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:4-4-the-permission-model-dac-basics-os-file-access",
+    "cTlfRW1wcTRYcEVEaVVmcw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:5-5-special-permission-bits-os-sec",
+    "WF9McGsxRGpxV0tfc2NKYg": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:6-6-process-credentials-os-process-identity",
+    "Vy1MRmp0bjFYOFRaWnNGYQ": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:7-7-privilege-escalation-tools-su-sudo",
+    "dkpMYkZpZk1zNGhtXzhfaQ": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:8-8-beyond-rwx-acls-extended-attributes-os-sec",
+    "NkprVXNEc1o3YjMzRFU4bw": "phase-1-linux-os-networking:module-2-users-permissions-access-control-models:9-9-access-control-models-theory-sec-dm"
   },
-  "last_sync_summary": "Did not study on 2026-12-11 (3 straight days). You are growing dumb..!",
+  "last_sync_summary": "Did not study on 2026-12-12 (4 straight days). You are growing dumb..!",
   "history": [
     {
       "date_ist": "2026-12-09",
@@ -58,6 +58,13 @@
       "newly_completed_count": 0,
       "newly_completed_ids": [],
       "consecutive_skips": 3
+    },
+    {
+      "date_ist": "2026-12-12",
+      "outcome": "did_not_study",
+      "newly_completed_count": 0,
+      "newly_completed_ids": [],
+      "consecutive_skips": 4
     }
   ]
 }
